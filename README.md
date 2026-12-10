@@ -35,9 +35,14 @@
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/sidebar.jpg" width="240" alt="侧边栏"><br><sub>侧边栏：收藏 / 常看 / 打卡 / 学会，拍照技巧与全部目录</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/categories.jpg" width="240" alt="全部目录"><br><sub>全部目录：23 个一级分类，可逐级展开看张数</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/home.jpg" width="240" alt="首页"><br><sub>首页：快捷入口 + 快速分类 / 目录分类，三宫格封面</sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/grid.jpg" width="240" alt="分类宫格"><br><sub>分类宫格：一行 2 张，点开看原图与拍摄提示</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/sidebar.jpg" width="240" alt="侧边栏"><br><sub>侧边栏：收藏 / 常看 / 打卡 / 学会，拍照技巧与全部目录</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/categories.jpg" width="240" alt="全部目录"><br><sub>全部目录：23 个一级分类，可逐级展开看张数</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/tips.jpg" width="240" alt="拍照技巧"><br><sub>拍照技巧：8 个图文主题，手机拍人像与 AI 修图流程</sub></td>
+    <td align="center" width="33%"></td>
   </tr>
 </table>
 

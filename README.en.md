@@ -35,9 +35,14 @@ Android only. No iOS project, no IPA.
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/sidebar.jpg" width="240" alt="Sidebar"><br><sub>Sidebar: favorites, recent, check-in, learned, tips and full catalog</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/categories.jpg" width="240" alt="Catalog"><br><sub>Catalog: 23 top-level categories, expandable with photo counts</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/home.jpg" width="240" alt="Home"><br><sub>Home: quick entries, quick / catalog categories, 3-column covers</sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/grid.jpg" width="240" alt="Grid"><br><sub>Category grid: 2 per row, tap for the original photo and shooting tip</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/sidebar.jpg" width="240" alt="Sidebar"><br><sub>Sidebar: favorites, recent, check-in, learned, tips and full catalog</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/categories.jpg" width="240" alt="Catalog"><br><sub>Catalog: 23 top-level categories, expandable with photo counts</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/tips.jpg" width="240" alt="Shooting tips"><br><sub>Shooting tips: 8 illustrated topics, phone portrait and AI retouch workflow</sub></td>
+    <td align="center" width="33%"></td>
   </tr>
 </table>
 
