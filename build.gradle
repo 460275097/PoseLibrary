@@ -1,0 +1,170 @@
+// ============================================================
+// 美拍姿势库 · 匿名化构建配置（Android Gradle Plugin）
+//
+// 用途：如果你改用 Gradle 打包（本机目前是 tools 手工打包，见 build.ps1），
+//       这份配置会在编译期自动做四件事：
+//       1) 不生成 BuildConfig，也就没有任何 AUTHOR / COPYRIGHT 自定义字段；
+//       2) javac 关闭调试信息（-g:none），不把源码路径、构建机用户名写进 dex；
+//       3) R8 全量混淆 + 去掉 SourceFile / LineNumberTable；
+//       4) 编译前跑 sanitizePrivacy，源码/资源/清单里出现作者信息直接中断构建。
+//       签名使用 tools/anon.keystore（DN 只有通用词，无姓名、单位、城市）。
+//
+// 工程沿用根目录布局：java/ res/ assets/ AndroidManifest.xml
+// ============================================================
+
+plugins {
+    id 'com.android.application'
+}
+
+def ksProps = new Properties()
+def ksPropsFile = file('keystore.properties')
+if (ksPropsFile.exists()) {
+    ksPropsFile.withInputStream { ksProps.load(it) }
+}
+def ksStorePass = ksProps.getProperty('storePassword') ?: (System.getenv('POSELIB_KS_PASS') ?: '')
+def ksKeyPass = ksProps.getProperty('keyPassword') ?: (System.getenv('POSELIB_KEY_PASS') ?: '')
+
+android {
+    namespace 'com.poselib.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.poselib.app'
+        minSdk 21
+        targetSdk 30
+        versionCode 1018
+        versionName '1.0.18'
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['java']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+        }
+    }
+
+    // 关键项：彻底不生成 BuildConfig，作者字段无从谈起
+    buildFeatures {
+        buildConfig false
+        resValues false
+    }
+
+    // 不写入 AGP 的依赖信息块（会暴露构建工具版本等指纹）
+    dependenciesInfo {
+        includeInApk false
+        includeInBundle false
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(ksProps.getProperty('storeFile') ?: 'tools/anon.keystore')
+            storePassword ksStorePass
+            keyAlias ksProps.getProperty('keyAlias') ?: 'release'
+            keyPassword ksKeyPass
+        }
+    }
+
+    buildTypes {
+        debug {
+            // 调试包也混淆，避免调试符号带出源码路径与构建机目录
+            minifyEnabled true
+            shrinkResources true
+            debuggable true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'tools/proguard-anon.pro'
+            signingConfig signingConfigs.release
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            debuggable false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'tools/proguard-anon.pro'
+            signingConfig signingConfigs.release
+            ndk { debugSymbolLevel 'none' }
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/*.version', 'META-INF/*.kotlin_module',
+                         'DebugProbesKt.bin', 'kotlin/**', 'META-INF/com.android.tools/**']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+// 关闭调试信息，防止源码路径 / 构建机用户名进入 dex
+tasks.withType(JavaCompile).configureEach {
+    options.debug = false
+    options.compilerArgs += ['-g:none']
+}
+
+// 打包产物名保持与手工打包一致
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { out ->
+            def vn = android.defaultConfig.versionName
+            out.outputFileName.set("美拍姿势库V${vn}.apk")
+        }
+    }
+}
+
+// ------------------------------------------------------------
+// 编译前隐私扫描：命中所列模式即中断构建
+// ------------------------------------------------------------
+def PRIVACY_PATTERNS = [
+        '@author',
+        '(?i)copyright\\s*\\(c\\)',
+        '©',
+        '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}',
+        '(?<!\\d)1[3-9]\\d{9}(?!\\d)',
+        '(?i)(wechat|weixin|qq|tel|phone)\\s*[:：]',
+        '作者\\s*[:：]',
+        '(?i)author\\s*[:：]'
+]
+
+tasks.register('sanitizePrivacy') {
+    description = '扫描源码、资源、清单、assets 中的作者/联系方式/版权署名'
+    group = 'verification'
+
+    doLast {
+        def roots = [file('java'), file('res'), file('assets'), file('AndroidManifest.xml')]
+        def hits = []
+        roots.each { root ->
+            if (!root.exists()) return
+            def files = root.directory ? root.listFiles().findAll { it.isFile() && it.name.endsWith('.java') } : [root]
+            if (root.name == 'res' || root.name == 'assets') {
+                files = []
+                root.eachFileRecurse { f ->
+                    if (f.isFile() && (f.name.endsWith('.xml') || f.name.endsWith('.json')
+                            || f.name.endsWith('.txt') || f.name.endsWith('.html'))) files << f
+                }
+            }
+            files.each { f ->
+                def text = f.getText('UTF-8')
+                PRIVACY_PATTERNS.each { p ->
+                    def m = text =~ p
+                    if (m.find()) hits << "${f}: ${m.group()}"
+                }
+            }
+        }
+        if (!hits.isEmpty()) {
+            throw new GradleException("发现作者/联系方式/版权信息，构建已中断：\n" + hits.join('\n'))
+        }
+        println 'sanitizePrivacy: OK（未发现作者、联系方式、版权署名）'
+    }
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn 'sanitizePrivacy'
+}

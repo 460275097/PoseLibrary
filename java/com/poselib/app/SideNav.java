@@ -20,7 +20,7 @@ import java.util.Map;
 
 /**
  * 左侧边栏：快捷入口（2 字标签）+ 单开手风琴分类树 + AI 修图推荐（点按复制链接）
- * + 关于 / 打赏 / 反馈
+ * + 关于 / 反馈
  */
 public class SideNav extends FrameLayout {
 
@@ -125,13 +125,12 @@ public class SideNav extends FrameLayout {
         content.addView(treeBox);
         buildTree();
 
-        // 底部固定区：数据 / 反馈 / 打赏
+        // 底部固定区：数据 / 反馈
         panel.addView(Ui.divider(c, s.divider));
         LinearLayout footer = Ui.row(c);
         footer.setPadding(Ui.dp(c, 8), Ui.dp(c, 7), Ui.dp(c, 8), Ui.dp(c, 7));
         footer.addView(footerCell("▦", "数据", StatsActivity.class, gap));
-        footer.addView(footerCell("💬", "反馈", FeedbackActivity.class, gap));
-        footer.addView(footerCell("♥", "打赏", AboutActivity.class, 0));
+        footer.addView(footerCell("💬", "反馈", FeedbackActivity.class, 0));
         panel.addView(footer);
     }
 
@@ -275,7 +274,7 @@ public class SideNav extends FrameLayout {
         aiBody.setVisibility(aiOpen ? VISIBLE : GONE);
         box.addView(aiBody);
 
-        TextView note = Ui.text(c, "点一下自动复制下载链接 · 网络收集，作者未验证", 9, s.text2, false);
+        TextView note = Ui.text(c, "点一下自动复制下载链接 · 网络收集，未逐一验证", 9, s.text2, false);
         note.setPadding(Ui.dp(c, 2), 0, 0, Ui.dp(c, 4));
         aiBody.addView(note);
 
@@ -294,8 +293,8 @@ public class SideNav extends FrameLayout {
         aiBody.addView(extra);
 
         String[][] more = {
-                {"国际版剪映", "海外版剪映 · 夸克网盘",
-                        "https://pan.quark.cn/s/776332c8567f"},
+                {"国际版剪映", "海外版剪映 · 百度网盘",
+                        "https://pan.baidu.com/s/1WL-YH-gxHv_jRGxDWpIsPQ?pwd=yaq5#list/path=%2F&vmode=list"},
                 {"Capptivo 剪辑软件", "海外剪辑 App（未给直链，商店搜索）",
                         "https://play.google.com/store/search?q=Capptivo&c=apps"},
                 {"GIF 工具箱 v3.4.2", "GIF 制作、分解、压缩",
@@ -377,7 +376,7 @@ public class SideNav extends FrameLayout {
             ClipboardManager cm = (ClipboardManager) getContext()
                     .getSystemService(Context.CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("下载链接", url));
-            Toast.makeText(getContext(), "已复制下载链接（网络收集，作者未验证）",
+            Toast.makeText(getContext(), "已复制下载链接（网络收集，未逐一验证）",
                     Toast.LENGTH_SHORT).show();
         } catch (Throwable e) {
             Toast.makeText(getContext(), "复制失败，请手动访问 " + url,

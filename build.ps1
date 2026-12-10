@@ -1,6 +1,8 @@
-# PoseLib 打包脚本：aapt2 + javac + d8 + zipalign + apksigner
+# PoseLib 打包脚本：aapt2 + javac + R8(混淆) + zipalign + apksigner
 param(
-    [switch]$SkipAssets
+    [switch]$SkipAssets,
+    [switch]$NoObfuscate,
+    [string]$Keystore = ""
 )
 $ErrorActionPreference = "Stop"
 
@@ -8,6 +10,29 @@ $ROOT = "C:\PoseLibDev\PoseLibApp"
 $DEV = "C:\PoseLibDev"
 $OUT = "$DEV\build"
 $LOG = "$OUT\build.log"
+
+# ---------- 签名配置（默认匿名证书） ----------
+$KS_PROPS = "$ROOT\keystore.properties"
+$ksStore = ""; $ksPass = ""; $ksAlias = "release"; $ksKeyPass = ""
+if (Test-Path $KS_PROPS) {
+    foreach ($line in Get-Content $KS_PROPS) {
+        $t = $line.Trim()
+        if ($t -eq "" -or $t.StartsWith("#")) { continue }
+        $kv = $t.Split("=", 2)
+        switch ($kv[0].Trim()) {
+            "storeFile"     { $ksStore = $kv[1].Trim() }
+            "storePassword" { $ksPass  = $kv[1].Trim() }
+            "keyAlias"      { $ksAlias = $kv[1].Trim() }
+            "keyPassword"   { $ksKeyPass = $kv[1].Trim() }
+        }
+    }
+}
+if ($Keystore -ne "") { $ksStore = $Keystore }
+if ($ksStore -eq "") { $ksStore = "tools/anon.keystore" }
+if (-not [System.IO.Path]::IsPathRooted($ksStore)) { $ksStore = "$ROOT\$($ksStore.Replace('/','\'))" }
+if ($ksPass -eq "") { $ksPass = "P0seLibAnon2026" }
+if ($ksKeyPass -eq "") { $ksKeyPass = $ksPass }
+
 
 New-Item -ItemType Directory -Force -Path $OUT | Out-Null
 
@@ -92,20 +117,32 @@ $srcs += (Get-ChildItem $genDir -Recurse -Filter *.java | ForEach-Object { $_.Fu
 $argFile = "$OUT\javac.txt"
 $argLines = ($srcs | ForEach-Object { '"' + $_.Replace("\", "/") + '"' }) -join "`r`n"
 [IO.File]::WriteAllText($argFile, $argLines, (New-Object Text.UTF8Encoding $false))
-& "$JDK\bin\javac.exe" -encoding UTF-8 -source 8 -target 8 -bootclasspath $ANDROID_JAR `
+& "$JDK\bin\javac.exe" -encoding UTF-8 -source 8 -target 8 -g:none -bootclasspath $ANDROID_JAR `
     -classpath $ANDROID_JAR -d $clsDir "@$argFile" 2>&1 | Tee-Object -FilePath $LOG -Append
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
-# ---------- d8 ----------
-Log "d8..."
+# ---------- dex：默认 R8 混淆，-NoObfuscate 时退回 d8 ----------
 $classesJar = "$OUT\classes.jar"
 if (Test-Path $classesJar) { Remove-Item -LiteralPath $classesJar -Force }
 Push-Location $clsDir
 & "$JDK\bin\jar.exe" cf $classesJar . 2>&1 | Tee-Object -FilePath $LOG -Append
 Pop-Location
-& "$JDK\bin\java.exe" -cp "$BT\lib\d8.jar" com.android.tools.r8.D8 --release --min-api 21 `
-    --lib $ANDROID_JAR --output $dexDir $classesJar 2>&1 | Tee-Object -FilePath $LOG -Append
-if (-not (Test-Path "$dexDir\classes.dex")) { throw "d8 failed: no classes.dex" }
+if ($NoObfuscate) {
+    Log "d8 (no obfuscation)..."
+    & "$JDK\bin\java.exe" -cp "$BT\lib\d8.jar" com.android.tools.r8.D8 --release --min-api 21 `
+        --lib $ANDROID_JAR --output $dexDir $classesJar 2>&1 | Tee-Object -FilePath $LOG -Append
+    if (-not (Test-Path "$dexDir\classes.dex")) { throw "d8 failed: no classes.dex" }
+} else {
+    Log "R8 (obfuscate + strip debug info)..."
+    $pgConf = "$ROOT\tools\proguard-anon.pro"
+    if (-not (Test-Path $pgConf)) { throw "missing $pgConf" }
+    & "$JDK\bin\java.exe" -cp "$BT\lib\d8.jar" com.android.tools.r8.R8 --release --min-api 21 `
+        --lib $ANDROID_JAR --pg-conf $pgConf --output $dexDir $classesJar 2>&1 |
+        Tee-Object -FilePath $LOG -Append
+    if (-not (Test-Path "$dexDir\classes.dex")) { throw "R8 failed: no classes.dex" }
+    $map = "$dexDir\mapping.txt"
+    if (Test-Path $map) { Move-Item -LiteralPath $map -Destination "$OUT\mapping.txt" -Force }
+}
 
 # ---------- 组装 APK ----------
 Log "packaging..."
@@ -166,14 +203,14 @@ if (Test-Path $aligned) { Remove-Item -LiteralPath $aligned -Force }
 & $zipalign -f -p 4 $unsigned $aligned 2>&1 | Tee-Object -FilePath $LOG -Append
 if ($LASTEXITCODE -ne 0) { throw "zipalign failed" }
 
-# ---------- 签名 ----------
-$KS = "$ROOT\tools\poselib.keystore"
+# ---------- 签名（默认匿名证书，DN 不含姓名/单位/城市） ----------
+$KS = $ksStore
 if (-not (Test-Path $KS)) {
-    Log "generating keystore..."
-    & "$JDK\bin\keytool.exe" -genkeypair -v -keystore $KS -storetype JKS `
-        -keyalg RSA -keysize 2048 -validity 10950 -alias poselib `
-        -storepass poselib123 -keypass poselib123 `
-        -dname "CN=PoseLib, OU=PoseLib, O=PoseLib, L=Xi'an, ST=Shaanxi, C=CN" 2>&1 |
+    Log "generating anonymous keystore..."
+    & "$JDK\bin\keytool.exe" -genkeypair -v -keystore $KS -storetype PKCS12 `
+        -keyalg RSA -keysize 2048 -validity 10950 -alias $ksAlias `
+        -storepass $ksPass -keypass $ksKeyPass `
+        -dname "CN=Android Release, OU=Mobile, O=App, L=Unknown, ST=Unknown, C=CN" 2>&1 |
         Tee-Object -FilePath $LOG -Append
     if ($LASTEXITCODE -ne 0) { throw "keytool failed" }
 }
@@ -181,9 +218,11 @@ if (-not (Test-Path $KS)) {
 $signed = "$OUT\美拍姿势库V$versionName.apk"
 if (Test-Path $signed) { Remove-Item -LiteralPath $signed -Force }
 & "$JDK\bin\java.exe" -cp "$BT\lib\apksigner.jar" com.android.apksigner.ApkSignerTool sign `
-    --ks $KS --ks-key-alias poselib --ks-pass pass:poselib123 --key-pass pass:poselib123 `
+    --ks $KS --ks-key-alias $ksAlias --ks-pass "pass:$ksPass" --key-pass "pass:$ksKeyPass" `
     --min-sdk-version 21 --out $signed $aligned 2>&1 | Tee-Object -FilePath $LOG -Append
 if (-not (Test-Path $signed)) { throw "apksigner failed" }
+Log "signed with: $KS (alias $ksAlias)"
+
 
 # ---------- 校验 ----------
 Log "verify..."

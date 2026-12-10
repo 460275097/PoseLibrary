@@ -24,7 +24,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 
-/** 反馈：文字 1–300 字 + 可选配图 + 联系方式（仅作者可见）；真实联网上传，管理员可见 */
+/** 反馈：文字 1–300 字 + 可选配图 + 联系方式（仅后台可见）；真实联网上传，管理员可见 */
 public class FeedbackActivity extends BaseActivity {
 
     private static final int PICK_IMAGE = 2001;
@@ -46,7 +46,7 @@ public class FeedbackActivity extends BaseActivity {
         LinearLayout page = Ui.col(this);
         root.addView(page, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        page.addView(topBar("反馈", true, adminLink(), "说点什么都行，作者会看"));
+        page.addView(topBar("反馈", true, adminLink(), "说点什么都行，我们会看"));
 
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
@@ -180,7 +180,7 @@ public class FeedbackActivity extends BaseActivity {
 
         contact = new EditText(this);
         contact.setBackground(null);
-        contact.setHint("联系方式（微信 / 手机号，仅作者可见，可不填）");
+        contact.setHint("联系方式（微信 / 手机号，仅后台可见，可不填）");
         contact.setHintTextColor(s.text2);
         contact.setTextColor(s.text);
         contact.setTextSize(11.5f);
@@ -285,7 +285,7 @@ public class FeedbackActivity extends BaseActivity {
                     public void run() {
                         refreshLists();
                         Toast.makeText(FeedbackActivity.this,
-                                sent ? "已上传，作者那边能看到了" : "上传失败，点状态可重试",
+                                sent ? "已上传，我们能看到啦" : "上传失败，点状态可重试",
                                 Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -330,7 +330,7 @@ public class FeedbackActivity extends BaseActivity {
                     for (int i = 0; i < remote.length(); i++) {
                         JSONObject r = remote.optJSONObject(i);
                         if (r == null) continue;
-                        // 联系方式只留给作者，普通用户不缓存别人的联系方式
+                        // 联系方式只留给后台，普通用户不缓存别人的联系方式
                         r.remove("c");
                         r.remove("img");
                         if ("ok".equals(r.optString("ok")) || isMine(r.optLong("id"))) {

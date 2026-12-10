@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""拍照姿势集 · 资源构建
+r"""拍照姿势集 · 资源构建
 - 从 D:\庞娜\多宫格素材库\PoseLib 原图直拷到 assets/lib（不压缩、不生成缩略图）
 - 超过 2000 万像素的图剔除（不进入 APK）
 - 生成 library.json：分类树 / 首页封面 / 每个叶子分类的一句话技巧 / 随机池
 - 生成 tips.json：5 个拍照技巧主题图文
-- 打赏码、封面、技巧配图、启动图标
+- 封面、技巧配图、启动图标
 """
 import os, json, shutil, datetime
 from PIL import Image
@@ -16,7 +16,6 @@ OUT_LIB = os.path.join(ASSETS, "lib")
 OUT_COVER = os.path.join(ASSETS, "covers")
 OUT_TIPS = os.path.join(ASSETS, "tips")
 GEN = r"C:\PoseLibDev\tools\gen"
-DONATE_SRC = r"C:\Users\Administrator\Downloads\打赏码.png"
 
 SCAN = r"C:\PoseLibDev\tools\scan_src.json"
 MAX_MP = 20.0
@@ -24,6 +23,15 @@ MAX_RATIO = 2.8
 
 # 从 App 中剔除的目录（原图仍保留在素材盘，不删源文件）
 EXCLUDE_DIRS = {"运动/其他/现代五项"}
+
+# 单图剔除清单（"节点路径/源文件名"），由 tools/prune_icc_images.py 生成
+EXCLUDE_IMG_JSON = r"C:\PoseLibDev\tools\exclude_images.json"
+EXCLUDE_IMAGES = set()
+if os.path.exists(EXCLUDE_IMG_JSON):
+    try:
+        EXCLUDE_IMAGES = set(json.load(open(EXCLUDE_IMG_JSON, encoding="utf-8")))
+    except Exception:
+        EXCLUDE_IMAGES = set()
 
 # 首页快速分类顺序（标题, 节点, 封面文件）
 HOME = [
@@ -41,31 +49,36 @@ HOME = [
     ("室内场景", "室内场景", "cover13_indoor"),
     ("户外场景", "户外场景", "cover14_outdoor"),
     ("运动", "运动", "cover16_sport"),
+    ("古装", "古装", "cover24_costume"),
+    ("甜妹可爱", "甜妹可爱", "cover25_sweet"),
+    ("文艺治愈", "文艺治愈", "cover26_healing"),
 ]
 
 # 目录分类：全部一级目录；与快速分类重复的封面复用已有快速封面
 CATALOG = [
-    ("儿童亲子", "儿童亲子", "cover06_family"),
-    ("单人", "单人", "cover01_single"),
-    ("双人", "双人", "cover02_duo"),
+    ("艾寿花甲", "艾寿花甲", "cover10_senior"),
     ("场景用途", "场景用途", "cover17_scene"),
+    ("单人", "单人", "cover01_single"),
     ("多人", "多人", "cover12_group"),
+    ("儿童亲子", "儿童亲子", "cover06_family"),
+    ("古装", "古装", "cover24_costume"),
+    ("户外场景", "户外场景", "cover14_outdoor"),
+    ("镜头角度", "镜头角度", "cover08_angle"),
+    ("录像技巧", "录像技巧", "cover19_video"),
+    ("模特", "模特", "cover21_model"),
+    ("男生", "男生", "cover05_boy"),
+    ("摄像参数", "摄像参数", "cover20_params"),
+    ("身材适配", "身材适配", "cover09_body"),
     ("室内场景", "室内场景", "cover13_indoor"),
+    ("手部动作", "手部动作", "cover07_hands"),
+    ("双人", "双人", "cover02_duo"),
+    ("甜妹可爱", "甜妹可爱", "cover25_sweet"),
+    ("通勤日常", "通勤日常", "cover23_commute"),
+    ("文艺治愈", "文艺治愈", "cover26_healing"),
     ("小众特色", "小众特色", "cover18_niche"),
     ("引导话术", "引导话术", "cover15_guide"),
-    ("录像技巧", "录像技巧", "cover19_video"),
-    ("户外场景", "户外场景", "cover14_outdoor"),
-    ("手部动作", "手部动作", "cover07_hands"),
-    ("摄像参数", "摄像参数", "cover20_params"),
-    ("模特", "模特", "cover21_model"),
-    ("泳装", "泳装", "cover22_swim"),
-    ("照片风格", "照片风格", "cover11_style"),
-    ("男生", "男生", "cover05_boy"),
-    ("艾寿花甲", "艾寿花甲", "cover10_senior"),
-    ("身材适配", "身材适配", "cover09_body"),
     ("运动", "运动", "cover16_sport"),
-    ("通勤日常", "通勤日常", "cover23_commute"),
-    ("镜头角度", "镜头角度", "cover08_angle"),
+    ("照片风格", "照片风格", "cover11_style"),
 ]
 
 RANDOM = ["单人", "户外场景", "室内场景", "照片风格", "镜头角度", "场景用途"]
@@ -226,7 +239,11 @@ def main():
         skipped = 0
         for i, f in enumerate(files):
             relfile = (rel + "/" if rel else "") + f
+            name = os.path.splitext(f)[0]
             if relfile in big_set or relfile in tall_set:
+                skipped += 1
+                continue
+            if EXCLUDE_IMAGES and ((rel + "/" if rel else "") + name) in EXCLUDE_IMAGES:
                 skipped += 1
                 continue
             if any(rel == x or relfile.startswith(x + "/") for x in EXCLUDE_DIRS):
@@ -239,7 +256,6 @@ def main():
             base = "%s_%03d" % (code, len(node["images"]) + 1)
             rel_lib = "lib/%s%s" % (base, ext)
             shutil.copy2(src, os.path.join(ASSETS, rel_lib.replace("/", os.sep)))
-            name = os.path.splitext(f)[0]
             node["images"].append([rel_lib, name])
         if skipped:
             print("  剔除超大图 %d 张 @ %s" % (skipped, rel))
@@ -288,10 +304,13 @@ def main():
             return None
         if cov not in copied_covers:
             src = os.path.join(GEN, cov + ".jpg")
-            out = os.path.join(OUT_COVER, cov + ".jpg")
             if not os.path.exists(src):
-                print("!! 缺少封面源图", cov)
-                return None
+                node = nodes[nid]
+                if not node["images"]:
+                    print("!! 缺少封面源图", cov, "且节点无首图", nid)
+                    return None
+                src = os.path.join(ASSETS, node["images"][0][0].replace("/", os.sep))
+            out = os.path.join(OUT_COVER, cov + ".jpg")
             im = Image.open(src).convert("RGB")
             im = im.resize((1080, 1440), Image.LANCZOS)
             im.save(out, "JPEG", quality=90, optimize=True, progressive=True)
@@ -308,11 +327,6 @@ def main():
         im = Image.open(src).convert("RGB")
         im = im.resize((1280, 720), Image.LANCZOS)
         im.save(out, "JPEG", quality=87, optimize=True, progressive=True)
-
-    # 打赏码
-    im = Image.open(DONATE_SRC).convert("RGB")
-    im.thumbnail((720, 720), Image.LANCZOS)
-    im.save(os.path.join(ASSETS, "donate.png"), "PNG", optimize=True)
 
     lib = {
         "generated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),

@@ -49,7 +49,7 @@ public class AdminActivity extends BaseActivity {
         container.addView(page, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        page.addView(topBar("管理员登录", true, null, "仅作者可用"));
+        page.addView(topBar("管理员登录", true, null, "仅维护者可用"));
 
         final EditText acc = new EditText(this);
         acc.setHint("管理员账号");

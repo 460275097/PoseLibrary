@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * 云端：匿名打开计数（只增计数接口）+ 反馈收发（ntfy 公共通道，真实联网）
- * 反馈通道：客户端 POST 一条 JSON 消息，管理员端按同一 topic 拉取，作者手机里同时留档。
+ * 反馈通道：客户端 POST 一条 JSON 消息，管理员端按同一 topic 拉取，维护端同时留档。
  */
 public class Cloud {
 
