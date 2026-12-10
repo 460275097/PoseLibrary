@@ -31,6 +31,16 @@ Android only. No iOS project, no IPA.
 - APK size: about **289 MB** (all images bundled, so it is large)
 - Minimum: Android 5.0 (API 21), portrait only
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/sidebar.jpg" width="240" alt="Sidebar"><br><sub>Sidebar: favorites, recent, check-in, learned, tips and full catalog</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/categories.jpg" width="240" alt="Catalog"><br><sub>Catalog: 23 top-level categories, expandable with photo counts</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/grid.jpg" width="240" alt="Grid"><br><sub>Category grid: 2 per row, tap for the original photo and shooting tip</sub></td>
+  </tr>
+</table>
+
 ## Download
 
 - Baidu Netdisk: [PoseLib](https://pan.baidu.com/s/5gZ0hq4QQPHVSmFj_XYwnnA)

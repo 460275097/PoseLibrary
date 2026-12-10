@@ -31,6 +31,16 @@
 - 安装包体积：约 **289 MB**（图片全内置，因此体积较大）
 - 最低系统：Android 5.0（API 21），竖屏使用
 
+## 界面预览
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/sidebar.jpg" width="240" alt="侧边栏"><br><sub>侧边栏：收藏 / 常看 / 打卡 / 学会，拍照技巧与全部目录</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/categories.jpg" width="240" alt="全部目录"><br><sub>全部目录：23 个一级分类，可逐级展开看张数</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/grid.jpg" width="240" alt="分类宫格"><br><sub>分类宫格：一行 2 张，点开看原图与拍摄提示</sub></td>
+  </tr>
+</table>
+
 ## 安装包下载
 
 > 仅提供安卓安装包，图片全内置，当前版本约 289 MB。
@@ -120,7 +130,9 @@ PoseLibApp/
 │  ├─ scan_apk_privacy.ps1          APK 隐私 / 署名静态扫描
 │  ├─ tips_pose.json                叶子分类一句话技巧
 │  └─ version.txt / versioncode.txt 当前版本号
-└─ docs/icon.png                    README 使用的应用图标
+└─ docs/                            说明文档配图
+   ├─ icon.png                       README 使用的应用图标
+   └─ screenshots/                   README「界面预览」截图
 ```
 
 ## 本地构建
