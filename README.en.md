@@ -44,7 +44,6 @@ Android only. No iOS project, no IPA.
 ## Download
 
 - Baidu Netdisk: [PoseLib](https://pan.baidu.com/s/5gZ0hq4QQPHVSmFj_XYwnnA)
-- Lanzou (update entry): [https://wwbmz.lanzoul.com/b0fqtcmid](https://wwbmz.lanzoul.com/b0fqtcmid), password `5ylj`
 
 ## Features
 

@@ -46,7 +46,6 @@
 > 仅提供安卓安装包，图片全内置，当前版本约 289 MB。
 
 - 百度网盘：[美拍姿势库](https://pan.baidu.com/s/5gZ0hq4QQPHVSmFj_XYwnnA)
-- 蓝奏云（更新入口）：[https://wwbmz.lanzoul.com/b0fqtcmid](https://wwbmz.lanzoul.com/b0fqtcmid)，提取密码 `5ylj`
 
 链接失效可在 Issues 里说一声。
 
